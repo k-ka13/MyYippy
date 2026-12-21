@@ -1,9 +1,6 @@
 name: Build Yippy DMG
 
 on:
-  push:
-    branches:
-      - adjust-polling-intervals
   workflow_dispatch:
 
 permissions:
@@ -91,4 +88,3 @@ jobs:
           path: dist/Yippy.dmg
           if-no-files-found: error
           retention-days: 14
-

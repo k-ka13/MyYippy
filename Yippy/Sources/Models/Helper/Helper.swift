@@ -7,6 +7,7 @@
 //
 
 import Foundation
+import CoreGraphics
 
 class Helper {
     
@@ -34,6 +35,8 @@ class Helper {
         return Helper.accessControlHelper.isControlGranted(showPopup: showPopup)
     }
 }
+
+
 
 
 

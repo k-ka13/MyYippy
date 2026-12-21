@@ -43,10 +43,10 @@ jobs:
           second = source.find(old, first + len(old))
           source = (
               source[:first]
-              + "        guard let snapshot = LSSharedFileListCopySnapshot(loginItemList, nil) else { return false }\\n"
+              + "        guard let snapshot = LSSharedFileListCopySnapshot(loginItemList, nil) else { return false }\n"
               + "        let loginItemsListSnapshot: NSArray = snapshot.takeRetainedValue()"
               + source[first + len(old):second]
-              + "        guard let snapshot = LSSharedFileListCopySnapshot(loginItemList, nil) else { return nil }\\n"
+              + "        guard let snapshot = LSSharedFileListCopySnapshot(loginItemList, nil) else { return nil }\n"
               + "        let loginItemsListSnapshot: NSArray = snapshot.takeRetainedValue()"
               + source[second + len(old):]
           )

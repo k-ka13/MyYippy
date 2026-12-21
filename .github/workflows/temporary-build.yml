@@ -15,10 +15,10 @@ jobs:
         run: |
           xcodebuild -version
           xcodebuild -list -workspace Yippy.xcworkspace
-      - name: Install locked CocoaPods version and dependencies
+      - name: Install dependencies
         run: |
-          sudo gem install cocoapods -v 1.7.5
-          pod _1.7.5_ install --deployment
+          sudo gem install cocoapods
+          pod install
       - name: Build Yippy for Intel Macs
         run: |
           xcodebuild \

@@ -1,0 +1,33 @@
+name: Temporary macOS build verification
+
+on:
+  push:
+    branches:
+      - adjust-polling-intervals
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Show Xcode version and schemes
+        run: |
+          xcodebuild -version
+          xcodebuild -list -workspace Yippy.xcworkspace
+      - name: Install dependencies
+        run: |
+          sudo gem install cocoapods
+          pod install
+      - name: Build Yippy for Intel Macs
+        run: |
+          xcodebuild \
+            -workspace Yippy.xcworkspace \
+            -scheme Yippy \
+            -configuration Debug \
+            -destination 'platform=macOS' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            ARCHS=x86_64 \
+            ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            build

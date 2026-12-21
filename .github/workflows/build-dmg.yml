@@ -1,0 +1,58 @@
+name: Build Yippy DMG
+
+on:
+  push:
+    branches:
+      - adjust-polling-intervals
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Intel macOS DMG
+    runs-on: macos-14
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: |
+          xcodebuild -version
+          xcodebuild -list -workspace Yippy.xcworkspace
+
+      - name: Install build dependencies
+        run: |
+          sudo gem install cocoapods -v 1.7.5
+          pod _1.7.5_ install --deployment
+          brew install create-dmg
+
+      - name: Build Yippy
+        run: |
+          xcodebuild \
+            -workspace Yippy.xcworkspace \
+            -scheme Yippy \
+            -configuration Release \
+            -destination 'platform=macOS' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            ARCHS=x86_64 \
+            ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Create DMG
+        run: |
+          APP_PATH="$RUNNER_TEMP/DerivedData/Build/Products/Release/Yippy.app"
+          test -d "$APP_PATH"
+          mkdir -p dist
+          cp -R "$APP_PATH" dist/Yippy.app
+          ./create-installer.sh dist/Yippy
+
+      - name: Upload DMG
+        uses: actions/upload-artifact@v4
+        with:
+          name: Yippy-Intel-DMG
+          path: dist/Yippy.dmg
+          if-no-files-found: error
+          retention-days: 14

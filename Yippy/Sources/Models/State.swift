@@ -89,7 +89,7 @@ class State {
     }
     
     static func monitorMousePosition(state: State) {
-        Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { (_) in
+        Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { (_) in
             let currentScreen = getCurrentScreen(forMouseLocation: NSEvent.mouseLocation)
             if currentScreen != state.currentScreen.value {
                 state.currentScreen.accept(currentScreen)

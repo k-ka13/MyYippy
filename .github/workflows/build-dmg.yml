@@ -28,6 +28,31 @@ jobs:
           pod _1.7.5_ install --deployment
           brew install create-dmg
 
+      - name: Patch LoginServiceKit for current macOS SDK
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          path = Path("Pods/LoginServiceKit/Lib/LoginServiceKit/LoginServiceKit.swift")
+          source = path.read_text()
+          old = "        let loginItemsListSnapshot: NSArray = LSSharedFileListCopySnapshot(loginItemList, nil).takeRetainedValue()"
+          if source.count(old) != 2:
+              raise SystemExit(f"Expected 2 LoginServiceKit snapshot calls, found {source.count(old)}")
+
+          first = source.find(old)
+          second = source.find(old, first + len(old))
+          source = (
+              source[:first]
+              + "        guard let snapshot = LSSharedFileListCopySnapshot(loginItemList, nil) else { return false }\\n"
+              + "        let loginItemsListSnapshot: NSArray = snapshot.takeRetainedValue()"
+              + source[first + len(old):second]
+              + "        guard let snapshot = LSSharedFileListCopySnapshot(loginItemList, nil) else { return nil }\\n"
+              + "        let loginItemsListSnapshot: NSArray = snapshot.takeRetainedValue()"
+              + source[second + len(old):]
+          )
+          path.write_text(source)
+          PY
+
       - name: Build Yippy
         run: |
           xcodebuild \

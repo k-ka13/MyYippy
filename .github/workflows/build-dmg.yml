@@ -40,10 +40,10 @@ jobs:
           second = source.find(old, first + len(old))
           source = (
               source[:first]
-              + "        guard let snapshot = LSSharedFileListCopySnapshot(loginItemList, nil) else { return false }\\n"
+              + "        guard let snapshot = LSSharedFileListCopySnapshot(loginItemList, nil) else { return false }\n"
               + "        let loginItemsListSnapshot: NSArray = snapshot.takeRetainedValue()"
               + source[first + len(old):second]
-              + "        guard let snapshot = LSSharedFileListCopySnapshot(loginItemList, nil) else { return nil }\\n"
+              + "        guard let snapshot = LSSharedFileListCopySnapshot(loginItemList, nil) else { return nil }\n"
               + "        let loginItemsListSnapshot: NSArray = snapshot.takeRetainedValue()"
               + source[second + len(old):]
           )
@@ -53,16 +53,16 @@ jobs:
 
       - name: Build Yippy
         run: |
-          xcodebuild \\
-            -workspace Yippy.xcworkspace \\
-            -scheme Yippy \\
-            -configuration Release \\
-            -destination 'platform=macOS' \\
-            -derivedDataPath "$RUNNER_TEMP/DerivedData" \\
-            ARCHS=x86_64 \\
-            ONLY_ACTIVE_ARCH=NO \\
-            MACOSX_DEPLOYMENT_TARGET=13.0 \\
-            CODE_SIGNING_ALLOWED=NO \\
+          xcodebuild \
+            -workspace Yippy.xcworkspace \
+            -scheme Yippy \
+            -configuration Release \
+            -destination 'platform=macOS' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            ARCHS=x86_64 \
+            ONLY_ACTIVE_ARCH=NO \
+            MACOSX_DEPLOYMENT_TARGET=13.0 \
+            CODE_SIGNING_ALLOWED=NO \
             build
 
       - name: Verify Ventura 13 and Intel compatibility

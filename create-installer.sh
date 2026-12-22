@@ -11,6 +11,7 @@ appName="$1.app"
 
 test -f "$dmgName" && rm "$dmgName"
 create-dmg \
+--skip-jenkins \
 --volname "Yippy Installer" \
 --window-pos 200 120 \
 --window-size 800 400 \

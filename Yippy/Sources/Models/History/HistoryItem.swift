@@ -240,13 +240,63 @@ class HistoryItem: NSObject {
         guard let url = getFileUrl() else { return nil }
         return NSWorkspace.shared.icon(forFile: url.path)
     }
-    
-    func getColor() -> NSColor? {
-        guard let data = data(forType: .color) else { return nil }
-        let pasteboard = NSPasteboard(name: NSPasteboard.Name(rawValue: "YippyBeta.ColorTest"))
-        pasteboard.declareTypes([.color], owner: nil)
-        pasteboard.setData(data, forType: .color)
-        return NSColor(from: pasteboard)
+
+    func getParsedColor() -> NSColor? {
+        guard getFileUrl() == nil, let raw = getPlainString() else { return nil }
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, trimmed.count <= 40 else { return nil }
+
+        if trimmed.hasPrefix("#") {
+            let hex = String(trimmed.dropFirst())
+            guard hex.allSatisfy({ $0.isHexDigit }), let value = UInt64(hex, radix: 16) else { return nil }
+            switch hex.count {
+            case 3:
+                let r = ((value >> 8) & 0xF) * 17
+                let g = ((value >> 4) & 0xF) * 17
+                let b = (value & 0xF) * 17
+                return NSColor(srgbRed: CGFloat(r) / 255.0, green: CGFloat(g) / 255.0, blue: CGFloat(b) / 255.0, alpha: 1.0)
+            case 6:
+                let r = (value >> 16) & 0xFF
+                let g = (value >> 8) & 0xFF
+                let b = value & 0xFF
+                return NSColor(srgbRed: CGFloat(r) / 255.0, green: CGFloat(g) / 255.0, blue: CGFloat(b) / 255.0, alpha: 1.0)
+            case 8:
+                let r = (value >> 24) & 0xFF
+                let g = (value >> 16) & 0xFF
+                let b = (value >> 8) & 0xFF
+                let a = value & 0xFF
+                return NSColor(srgbRed: CGFloat(r) / 255.0, green: CGFloat(g) / 255.0, blue: CGFloat(b) / 255.0, alpha: CGFloat(a) / 255.0)
+            default:
+                return nil
+            }
+        }
+
+        let lower = trimmed.lowercased()
+        if (lower.hasPrefix("rgb(") || lower.hasPrefix("rgba(")) && lower.hasSuffix(")") {
+            let startIdx = lower.index(lower.startIndex, offsetBy: lower.hasPrefix("rgba(") ? 5 : 4)
+            let endIdx = lower.index(before: lower.endIndex)
+            let parts = lower[startIdx..<endIdx].split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
+            if lower.hasPrefix("rgb("), parts.count == 3,
+               let r = Int(parts[0]), let g = Int(parts[1]), let b = Int(parts[2]),
+               (0...255).contains(r), (0...255).contains(g), (0...255).contains(b) {
+                return NSColor(srgbRed: CGFloat(r) / 255.0, green: CGFloat(g) / 255.0, blue: CGFloat(b) / 255.0, alpha: 1.0)
+            }
+            if lower.hasPrefix("rgba("), parts.count == 4,
+               let r = Int(parts[0]), let g = Int(parts[1]), let b = Int(parts[2]), let a = Double(parts[3]),
+               (0...255).contains(r), (0...255).contains(g), (0...255).contains(b), (0.0...1.0).contains(a) {
+                return NSColor(srgbRed: CGFloat(r) / 255.0, green: CGFloat(g) / 255.0, blue: CGFloat(b) / 255.0, alpha: CGFloat(a))
+            }
+            return nil
+        }
+
+        let parts = trimmed.split(separator: ",", omittingEmptySubsequences: false).map { $0.trimmingCharacters(in: .whitespaces) }
+        if parts.count == 3,
+           let r = Int(parts[0]), let g = Int(parts[1]), let b = Int(parts[2]),
+           (0...255).contains(r), (0...255).contains(g), (0...255).contains(b) {
+            return NSColor(srgbRed: CGFloat(r) / 255.0, green: CGFloat(g) / 255.0, blue: CGFloat(b) / 255.0, alpha: 1.0)
+        }
+
+        return nil
     }
     
     private func isStringLink(string: String) -> Bool {

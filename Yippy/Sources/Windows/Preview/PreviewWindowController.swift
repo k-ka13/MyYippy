@@ -22,6 +22,7 @@ class PreviewWindowController: NSWindowController {
     var previewItem: HistoryItem?
     
     private var localMouseMonitor: Any?
+    private var localInputMonitor: Any?
     private var globalMouseMonitor: Any?
     private var backdropWindow: NSWindow?
     
@@ -109,6 +110,23 @@ class PreviewWindowController: NSWindowController {
                 return nil
             }
         }
+        if localInputMonitor == nil {
+            localInputMonitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] event in
+                guard let self = self,
+                      event.modifierFlags.contains(.command),
+                      let scrollView = (self.contentViewController as? PreviewViewController)?.zoomScrollView else {
+                    return event
+                }
+                let rawDelta = event.hasPreciseScrollingDeltas ? event.scrollingDeltaY * 0.01 : event.scrollingDeltaY * 0.08
+                guard abs(rawDelta) > 0, let docView = scrollView.documentView else { return nil }
+                let screenPoint = event.window?.convertPoint(toScreen: event.locationInWindow) ?? NSEvent.mouseLocation
+                let windowPoint = scrollView.window?.convertPoint(fromScreen: screenPoint) ?? event.locationInWindow
+                let docPoint = docView.convert(windowPoint, from: nil)
+                let nextMag = min(max(scrollView.magnification * exp(rawDelta), scrollView.minMagnification), scrollView.maxMagnification)
+                scrollView.setMagnification(nextMag, centeredAt: docPoint)
+                return nil
+            }
+        }
         if globalMouseMonitor == nil {
             globalMouseMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { _ in
                 State.main.previewHistoryItem.accept(nil)
@@ -120,6 +138,10 @@ class PreviewWindowController: NSWindowController {
         if let local = localMouseMonitor {
             NSEvent.removeMonitor(local)
             localMouseMonitor = nil
+        }
+        if let input = localInputMonitor {
+            NSEvent.removeMonitor(input)
+            localInputMonitor = nil
         }
         if let global = globalMouseMonitor {
             NSEvent.removeMonitor(global)

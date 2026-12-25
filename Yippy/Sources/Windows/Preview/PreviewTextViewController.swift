@@ -23,6 +23,10 @@ class PreviewTextViewController: NSViewController, PreviewViewController {
     
     var isRichText: Bool = false
     
+    var zoomScrollView: NSScrollView? {
+        return textView?.enclosingScrollView
+    }
+    
     override func viewDidLoad() {
         super.viewDidLoad()
         
@@ -59,6 +63,9 @@ class PreviewTextViewController: NSViewController, PreviewViewController {
             scrollView.hasVerticalScroller = true
             scrollView.hasHorizontalScroller = true
             scrollView.autohidesScrollers = true
+            scrollView.allowsMagnification = true
+            scrollView.minMagnification = 0.5
+            scrollView.maxMagnification = 5.0
         }
     }
     
@@ -74,6 +81,7 @@ class PreviewTextViewController: NSViewController, PreviewViewController {
         textView.sizeToFit()
         
         if let scrollView = textView.enclosingScrollView {
+            scrollView.magnification = 1.0
             scrollView.contentView.scroll(to: .zero)
             scrollView.reflectScrolledClipView(scrollView.contentView)
         }

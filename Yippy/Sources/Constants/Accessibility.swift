@@ -27,7 +27,6 @@ class Accessibility {
         static let yippyTableView = "yippyTableView"
         static let yippyItemTextView = "YippyItemTextView"
         static let yippyTextCellView = "YippyTextCellView"
-        static let yippyColorCellView = "YippyColorCellView"
         static let yippyTiffCellView = "YippyTiffCellView"
         static let yippyFileIconCellView = "YippyFileIconCellView"
     }

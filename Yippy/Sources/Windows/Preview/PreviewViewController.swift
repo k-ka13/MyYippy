@@ -22,4 +22,10 @@ protocol PreviewViewController: NSViewController {
      - Returns: The desired window frame
      */
     func configureView(forItem item: HistoryItem) -> NSRect
+    
+    var zoomScrollView: NSScrollView? { get }
+}
+
+extension PreviewViewController {
+    var zoomScrollView: NSScrollView? { return nil }
 }

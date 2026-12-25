@@ -14,9 +14,6 @@ extension HistoryItem {
         if getFileUrl() != nil {
             return YippyFileIconCellView.self
         }
-        else if getColor() != nil {
-            return YippyColorCellView.self
-        }
         else if types.contains(.tiff) || types.contains(.png) {
             return YippyTiffCellView.self
         }

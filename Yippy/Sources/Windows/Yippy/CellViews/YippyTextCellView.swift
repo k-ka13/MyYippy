@@ -56,7 +56,20 @@ class YippyTextCellView: YippyItemBaseCellView, YippyItem {
     static let displayCharacterLimit = 2500
     
     func setupCell(withYippyTableView yippyTableView: YippyTableView, forHistoryItem historyItem: HistoryItem, at i: Int) {
-        itemTextView.attributedText = HistoryItemText.getAttributedString(forItem: historyItem, usingItemRtf: yippyTableView.isRichText, maxLength: Self.displayCharacterLimit)
+        if let color = historyItem.getParsedColor() {
+            let opaqueColor = color.withAlphaComponent(1.0)
+            contentView.customBackgroundColor = opaqueColor.cgColor
+            let srgb = opaqueColor.usingColorSpace(.sRGB) ?? opaqueColor
+            let luminance = 0.299 * srgb.redComponent + 0.587 * srgb.greenComponent + 0.114 * srgb.blueComponent
+            let textColor: NSColor = luminance > 0.55 ? .black : .white
+            let baseText = HistoryItemText.getAttributedString(forItem: historyItem, usingItemRtf: false, maxLength: Self.displayCharacterLimit)
+            let mutable = NSMutableAttributedString(attributedString: baseText)
+            mutable.addAttribute(.foregroundColor, value: textColor, range: NSRange(location: 0, length: mutable.length))
+            itemTextView.attributedText = mutable
+        } else {
+            contentView.customBackgroundColor = nil
+            itemTextView.attributedText = HistoryItemText.getAttributedString(forItem: historyItem, usingItemRtf: yippyTableView.isRichText, maxLength: Self.displayCharacterLimit)
+        }
         
         setHighlight(isSelected: yippyTableView.isRowSelected(i))
     }

@@ -122,16 +122,18 @@ class YippyItemBaseCellView: NSTableCellView {
         let copyItem = NSMenuItem(title: "Copy item", action: #selector(copyItemClicked(_:)), keyEquivalent: "")
         copyItem.target = self
         
-        let pastePlainTextItem = NSMenuItem(title: "Paste without rich", action: #selector(pasteAsPlainTextClicked(_:)), keyEquivalent: "")
-        pastePlainTextItem.target = self
-        
         let deleteItem = NSMenuItem(title: "Delete item", action: #selector(deleteItemClicked(_:)), keyEquivalent: "")
         deleteItem.target = self
         
         let menu = NSMenu(title: "")
             .with(menuItem: fullViewItem)
             .with(menuItem: copyItem)
-            .with(menuItem: pastePlainTextItem)
+        
+        if self is YippyTextCellView {
+            let pastePlainTextItem = NSMenuItem(title: "Paste without rich", action: #selector(pasteAsPlainTextClicked(_:)), keyEquivalent: "")
+            pastePlainTextItem.target = self
+            _ = menu.with(menuItem: pastePlainTextItem)
+        }
         
         if tableView.yippyDelegate?.yippyTableViewCanPin(tableView) == true {
             let pinItem = NSMenuItem(title: "Pin item", action: #selector(pinItemClicked(_:)), keyEquivalent: "")

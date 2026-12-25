@@ -111,20 +111,30 @@ class PreviewWindowController: NSWindowController {
             }
         }
         if localInputMonitor == nil {
-            localInputMonitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] event in
+            localInputMonitor = NSEvent.addLocalMonitorForEvents(matching: [.scrollWheel, .magnify]) { [weak self] event in
                 guard let self = self,
-                      event.modifierFlags.contains(.command),
-                      let scrollView = (self.contentViewController as? PreviewViewController)?.zoomScrollView else {
+                      let scrollView = (self.contentViewController as? PreviewViewController)?.zoomScrollView,
+                      let docView = scrollView.documentView else {
                     return event
                 }
-                let rawDelta = event.hasPreciseScrollingDeltas ? event.scrollingDeltaY * 0.01 : event.scrollingDeltaY * 0.08
-                guard abs(rawDelta) > 0, let docView = scrollView.documentView else { return nil }
                 let screenPoint = event.window?.convertPoint(toScreen: event.locationInWindow) ?? NSEvent.mouseLocation
                 let windowPoint = scrollView.window?.convertPoint(fromScreen: screenPoint) ?? event.locationInWindow
                 let docPoint = docView.convert(windowPoint, from: nil)
-                let nextMag = min(max(scrollView.magnification * exp(rawDelta), scrollView.minMagnification), scrollView.maxMagnification)
-                scrollView.setMagnification(nextMag, centeredAt: docPoint)
-                return nil
+
+                if event.type == .magnify {
+                    let nextMag = min(max(scrollView.magnification * (1.0 + event.magnification), scrollView.minMagnification), scrollView.maxMagnification)
+                    scrollView.setMagnification(nextMag, centeredAt: docPoint)
+                    return nil
+                }
+
+                if event.type == .scrollWheel, event.modifierFlags.contains(.command) {
+                    let rawDelta = event.hasPreciseScrollingDeltas ? event.scrollingDeltaY * 0.015 : event.scrollingDeltaY * 0.12
+                    guard abs(rawDelta) > 0 else { return nil }
+                    let nextMag = min(max(scrollView.magnification * exp(rawDelta), scrollView.minMagnification), scrollView.maxMagnification)
+                    scrollView.setMagnification(nextMag, centeredAt: docPoint)
+                    return nil
+                }
+                return event
             }
         }
         if globalMouseMonitor == nil {

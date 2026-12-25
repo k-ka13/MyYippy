@@ -13,8 +13,13 @@ class YippyTextCellView: YippyItemBaseCellView, YippyItem {
     // MARK: - UI Constants
     
     static let padding = NSEdgeInsets(top: 10, left: 10, bottom: 10, right: 10)
+    static let colorPillSize = NSSize(width: 24, height: 16)
+    static let colorPillSpacing: CGFloat = 8
     
     static let textInset = NSEdgeInsetsZero // NSEdgeInsets(top: 10, left: 20, bottom: 10, right: 20)
+    
+    private var colorPillView: NSView!
+    private var textLeadingConstraint: NSLayoutConstraint!
     
     override class var identifier: NSUserInterfaceItemIdentifier {
         return NSUserInterfaceItemIdentifier(Accessibility.identifiers.yippyTextCellView)
@@ -46,8 +51,25 @@ class YippyTextCellView: YippyItemBaseCellView, YippyItem {
         itemTextView.wantsLayer = true
         itemTextView.layer?.masksToBounds = true
         
-        // Add constraints for the item text view
-        contentView.addConstraint(NSLayoutConstraint(item: itemTextView!, attribute: .leading, relatedBy: .equal, toItem: contentView, attribute: .leading, multiplier: 1, constant: Self.padding.left))
+        contentView.addSubview(itemTextView)
+        
+        colorPillView = NSView(frame: .zero)
+        colorPillView.translatesAutoresizingMaskIntoConstraints = false
+        colorPillView.wantsLayer = true
+        colorPillView.layer?.cornerRadius = 4
+        colorPillView.layer?.borderWidth = 0.75
+        colorPillView.layer?.borderColor = NSColor.systemGray.withAlphaComponent(0.5).cgColor
+        colorPillView.isHidden = true
+        contentView.addSubview(colorPillView)
+        
+        // Add constraints for the color pill and item text view
+        contentView.addConstraint(NSLayoutConstraint(item: colorPillView!, attribute: .leading, relatedBy: .equal, toItem: contentView, attribute: .leading, multiplier: 1, constant: Self.padding.left))
+        colorPillView.centerYAnchor.constraint(equalTo: itemTextView.centerYAnchor).isActive = true
+        colorPillView.widthAnchor.constraint(equalToConstant: Self.colorPillSize.width).isActive = true
+        colorPillView.heightAnchor.constraint(equalToConstant: Self.colorPillSize.height).isActive = true
+        
+        textLeadingConstraint = NSLayoutConstraint(item: itemTextView!, attribute: .leading, relatedBy: .equal, toItem: contentView, attribute: .leading, multiplier: 1, constant: Self.padding.left)
+        contentView.addConstraint(textLeadingConstraint)
         contentView.addConstraint(NSLayoutConstraint(item: itemTextView!, attribute: .top, relatedBy: .equal, toItem: contentView, attribute: .top, multiplier: 1, constant: Self.padding.top))
         contentView.addConstraint(NSLayoutConstraint(item: contentView!, attribute: .trailing, relatedBy: .equal, toItem: itemTextView, attribute: .trailing, multiplier: 1, constant: Self.padding.right))
         contentView.addConstraint(NSLayoutConstraint(item: contentView!, attribute: .bottom, relatedBy: .equal, toItem: itemTextView, attribute: .bottom, multiplier: 1, constant: Self.padding.bottom))
@@ -57,19 +79,15 @@ class YippyTextCellView: YippyItemBaseCellView, YippyItem {
     
     func setupCell(withYippyTableView yippyTableView: YippyTableView, forHistoryItem historyItem: HistoryItem, at i: Int) {
         if let color = historyItem.getParsedColor() {
-            let opaqueColor = color.withAlphaComponent(1.0)
-            contentView.customBackgroundColor = opaqueColor.cgColor
-            let srgb = opaqueColor.usingColorSpace(.sRGB) ?? opaqueColor
-            let luminance = 0.299 * srgb.redComponent + 0.587 * srgb.greenComponent + 0.114 * srgb.blueComponent
-            let textColor: NSColor = luminance > 0.55 ? .black : .white
-            let baseText = HistoryItemText.getAttributedString(forItem: historyItem, usingItemRtf: false, maxLength: Self.displayCharacterLimit)
-            let mutable = NSMutableAttributedString(attributedString: baseText)
-            mutable.addAttribute(.foregroundColor, value: textColor, range: NSRange(location: 0, length: mutable.length))
-            itemTextView.attributedText = mutable
+            colorPillView.layer?.backgroundColor = color.withAlphaComponent(1.0).cgColor
+            colorPillView.isHidden = false
+            textLeadingConstraint.constant = Self.padding.left + Self.colorPillSize.width + Self.colorPillSpacing
         } else {
-            contentView.customBackgroundColor = nil
-            itemTextView.attributedText = HistoryItemText.getAttributedString(forItem: historyItem, usingItemRtf: yippyTableView.isRichText, maxLength: Self.displayCharacterLimit)
+            colorPillView.layer?.backgroundColor = nil
+            colorPillView.isHidden = true
+            textLeadingConstraint.constant = Self.padding.left
         }
+        itemTextView.attributedText = HistoryItemText.getAttributedString(forItem: historyItem, usingItemRtf: yippyTableView.isRichText, maxLength: Self.displayCharacterLimit)
         
         setHighlight(isSelected: yippyTableView.isRowSelected(i))
     }

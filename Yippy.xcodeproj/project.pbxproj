@@ -68,7 +68,6 @@
 		345B14B32341AFB800C2D0DA /* KeyPressMock.swift in Sources */ = {isa = PBXBuildFile; fileRef = 345B14B22341AFB800C2D0DA /* KeyPressMock.swift */; };
 		345B14B42341B37A00C2D0DA /* KeyPressMock.swift in Sources */ = {isa = PBXBuildFile; fileRef = 345B14B22341AFB800C2D0DA /* KeyPressMock.swift */; };
 		345BAE2C23500580008ACB4C /* YippyFileIconCellView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 345BAE2B23500580008ACB4C /* YippyFileIconCellView.swift */; };
-		345BAE2E235005BB008ACB4C /* YippyFileThumbnailCellView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 345BAE2D235005BB008ACB4C /* YippyFileThumbnailCellView.swift */; };
 		345BAE30235005E7008ACB4C /* YippyItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 345BAE2F235005E7008ACB4C /* YippyItem.swift */; };
 		345BAE3223500600008ACB4C /* YippyItemCellTextView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 345BAE3123500600008ACB4C /* YippyItemCellTextView.swift */; };
 		345BAE3423500E4B008ACB4C /* PasteboardType+Codable.swift in Sources */ = {isa = PBXBuildFile; fileRef = 345BAE3323500E4B008ACB4C /* PasteboardType+Codable.swift */; };
@@ -206,7 +205,6 @@
 		345B14B02341AF1900C2D0DA /* KeyPressHelperMock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyPressHelperMock.swift; sourceTree = "<group>"; };
 		345B14B22341AFB800C2D0DA /* KeyPressMock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyPressMock.swift; sourceTree = "<group>"; };
 		345BAE2B23500580008ACB4C /* YippyFileIconCellView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YippyFileIconCellView.swift; sourceTree = "<group>"; };
-		345BAE2D235005BB008ACB4C /* YippyFileThumbnailCellView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YippyFileThumbnailCellView.swift; sourceTree = "<group>"; };
 		345BAE2F235005E7008ACB4C /* YippyItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YippyItem.swift; sourceTree = "<group>"; };
 		345BAE3123500600008ACB4C /* YippyItemCellTextView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YippyItemCellTextView.swift; sourceTree = "<group>"; };
 		345BAE3323500E4B008ACB4C /* PasteboardType+Codable.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PasteboardType+Codable.swift"; sourceTree = "<group>"; };
@@ -298,7 +296,6 @@
 			children = (
 				34E516CA2352AC50008B4256 /* YippyColorCellView.swift */,
 				345BAE2B23500580008ACB4C /* YippyFileIconCellView.swift */,
-				345BAE2D235005BB008ACB4C /* YippyFileThumbnailCellView.swift */,
 				347D59A322F43B94005F6EA8 /* YippyTextCellView.swift */,
 				34B5C43523582CCB005247EB /* YippyTiffCellView.swift */,
 			);
@@ -799,7 +796,6 @@
 				341D9D42233B48E4008A2BE6 /* Array+Functional.swift in Sources */,
 				34B2FD9322F988980068D50A /* Settings.swift in Sources */,
 				AA112233445566770000000B /* LoginServiceKit.swift in Sources */,
-				345BAE2E235005BB008ACB4C /* YippyFileThumbnailCellView.swift in Sources */,
 				345BAE3223500600008ACB4C /* YippyItemCellTextView.swift in Sources */,
 				34F1047D23542CCE00B65251 /* HistoryItem+YippyItem.swift in Sources */,
 				341D9D3523373083008A2BE6 /* YippyHotKey.swift in Sources */,

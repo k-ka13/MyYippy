@@ -58,10 +58,10 @@ class YippyTiffCellView: YippyItemBaseCellView, YippyItem {
         // Calcalute image height
         let imageHeight = min(image.size.height * imageWidth / image.size.width, maxImageHeight)
         
-        // Get max height of cell based on visible on visible height
-        let maxHeight = yippyTableView.visibleRect.height
+        // Cap image cell height to match text cell maximum height
+        let maxHeight = Constants.panel.maxCellHeight
         // Calculate cell height
-        let height = min(imageHeight + imagePadding.yTotal + contentViewInsets.xTotal, maxHeight)
+        let height = min(imageHeight + imagePadding.yTotal + contentViewInsets.yTotal, maxHeight)
         
         return ceil(height)
     }

@@ -236,22 +236,6 @@ class HistoryItem: NSObject {
         return image
     }
     
-    func getThumbnailImage() -> NSImage? {
-        var image: NSImage?
-        DispatchQueue.global(qos: .userInteractive).sync {
-            guard let url = getFileUrl() else { return }
-            let ref = QLThumbnailCreate(kCFAllocatorDefault, url as CFURL, CGSize(width: 300, height: 300), [kQLThumbnailOptionIconModeKey: true] as CFDictionary)
-            
-            guard let thumbnail = ref?.takeRetainedValue() else { return }
-            let cgImageRef = QLThumbnailCopyImage(thumbnail)
-            guard let cgImage = cgImageRef?.takeRetainedValue() else { return }
-            image = NSImage(cgImage: cgImage, size: CGSize(width: cgImage.width, height: cgImage.height))
-        }
-        return image
-        
-        
-    }
-    
     func getFileIcon() -> NSImage? {
         guard let url = getFileUrl() else { return nil }
         return NSWorkspace.shared.icon(forFile: url.path)

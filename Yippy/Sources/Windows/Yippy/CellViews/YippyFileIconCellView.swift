@@ -40,6 +40,8 @@ class YippyFileIconCellView: YippyItemBaseCellView, YippyItem {
     
     func setupItemTextView() {
         itemTextView.translatesAutoresizingMaskIntoConstraints = false
+        itemTextView.isEditable = false
+        itemTextView.isSelectable = false
         itemTextView.usingEdgeInsets = true
         itemTextView.textInset = Self.textContainerInset
         itemTextView.textContainer?.lineFragmentPadding = 0

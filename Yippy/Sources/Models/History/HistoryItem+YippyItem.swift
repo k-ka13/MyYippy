@@ -12,12 +12,7 @@ extension HistoryItem {
     
     func getTableViewItemType() -> YippyItem.Type {
         if getFileUrl() != nil {
-            if getThumbnailImage() != nil {
-                return YippyFileThumbnailCellView.self
-            }
-            else {
-                return YippyFileIconCellView.self
-            }
+            return YippyFileIconCellView.self
         }
         else if getColor() != nil {
             return YippyColorCellView.self

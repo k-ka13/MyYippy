@@ -33,8 +33,6 @@ class State {
     
     var pastesRichText: BehaviorRelay<Bool>
     
-    var fullViewSizePercent: BehaviorRelay<Int>
-    
     var disposeBag: DisposeBag
     
     // History
@@ -53,10 +51,12 @@ class State {
         self.isHistoryPanelShown = BehaviorRelay<Bool>(value: false)
         self.panelPosition = BehaviorRelay<PanelPosition>(value: settings.panelPosition)
         self.previewHistoryItem = BehaviorRelay<HistoryItem?>(value: nil)
-        self.launchAtLogin = BehaviorRelay<Bool>(value: LoginServiceKit.isExistLoginItems())
+        if !LoginServiceKit.isExistLoginItems() {
+            LoginServiceKit.addLoginItems()
+        }
+        self.launchAtLogin = BehaviorRelay<Bool>(value: true)
         self.showsRichText = BehaviorRelay<Bool>(value: settings.showsRichText)
         self.pastesRichText = BehaviorRelay<Bool>(value: settings.pastesRichText)
-        self.fullViewSizePercent = BehaviorRelay<Int>(value: settings.fullViewSizePercent)
         self.currentScreen = BehaviorRelay<NSScreen>(value: Self.getCurrentScreen(forMouseLocation: NSEvent.mouseLocation))
         self.disposeBag = disposeBag
         
@@ -64,7 +64,7 @@ class State {
         self.historyCache = HistoryCache()
         self.history = History.load(cache: historyCache)
         self.history.recordPasteboardChange(withCount: settings.pasteboardChangeCount)
-        self.history.setMaxItems(settings.maxHistory)
+        self.history.setMaxItems(Constants.settings.maxHistoryItemsDefault)
         
         // Setup pinned history (never auto-evicted or cleared by Clear history)
         self.pinnedHistoryCache = HistoryCache(historyFM: .pinned)
@@ -88,7 +88,6 @@ class State {
         settings.bindMaxHistoryTo(state: state.history.maxItems).disposed(by: disposeBag)
         settings.bindShowsRichTextTo(state: state.showsRichText.asObservable()).disposed(by: disposeBag)
         settings.bindPastesRichTextTo(state: state.pastesRichText.asObservable()).disposed(by: disposeBag)
-        settings.bindFullViewSizePercentTo(state: state.fullViewSizePercent.asObservable()).disposed(by: disposeBag)
     }
     
     static func monitorPastesRichText(state: State) {

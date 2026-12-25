@@ -58,7 +58,6 @@ class Controller {
             .with(menuItem: NSMenuItem(title: "Preferences", action: #selector(showSettings), keyEquivalent: "")
                 .with(accessibilityIdentifier: "")
             )
-            .with(menuItem: NSMenuItem(title: "Clear history", action: #selector(clearHistoryClicked), keyEquivalent: ""))
             .with(menuItem: NSMenuItem(title: "Position", action: nil, keyEquivalent: "")
                 .with(accessibilityIdentifier: Accessibility.identifiers.positionButton)
                 .with(submenu: createWindowPositionSubmenu(settings: settings))
@@ -138,10 +137,6 @@ class Controller {
     
     @objc func openHistoryClicked() {
         state.isHistoryPanelShown.accept(true)
-    }
-    
-    @objc func clearHistoryClicked() {
-        state.history.clear()
     }
     
     @objc func showSettings() {

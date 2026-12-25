@@ -126,7 +126,7 @@ class PreviewWindowController: NSWindowController {
             hideZoomHint()
             return
         }
-        let iconSize: CGFloat = 32
+        let iconSize: CGFloat = 64
         let x = (previewFrame.midX - backdrop.frame.minX) - iconSize / 2
         let y = max(16, (previewFrame.minY - backdrop.frame.minY) - 16 - iconSize)
         hintView.frame = NSRect(x: x, y: y, width: iconSize, height: iconSize)

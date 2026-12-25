@@ -73,14 +73,14 @@ class GeneralSettingsViewController: NSViewController {
         fullViewSizePopUpButton = NSPopUpButton(frame: .zero, pullsDown: false)
         fullViewSizePopUpButton.translatesAutoresizingMaskIntoConstraints = false
         for val in Constants.settings.fullViewSizeOptions {
-            fullViewSizePopUpButton.addItem(withTitle: "\(val)%")
+            fullViewSizePopUpButton.addItem(withTitle: "\(val)")
         }
         fullViewSizePopUpButton.target = self
         fullViewSizePopUpButton.action = #selector(onFullViewSizeSelected)
         view.addSubview(fullViewSizePopUpButton)
         
-        let label = NSTextField(labelWithString: "Full View window size:")
-        label.alignment = .right
+        let label = NSTextField(labelWithString: "Full View window size (% of screen):")
+        label.alignment = .left
         label.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(label)
         
@@ -88,20 +88,26 @@ class GeneralSettingsViewController: NSViewController {
         let richTextLabel = view.subviews.compactMap { $0 as? NSTextField }.first { $0.stringValue == "Rich text:" }
         
         if let maxItemsLabel = maxItemsLabel, let richTextLabel = richTextLabel {
-            if let oldRichTextTop = view.constraints.first(where: {
-                ($0.firstItem === richTextLabel && $0.secondItem === maxItemsLabel && $0.firstAttribute == .top) ||
-                ($0.firstItem === maxItemsLabel && $0.secondItem === richTextLabel && $0.secondAttribute == .top)
-            }) {
-                oldRichTextTop.isActive = false
+            for constraint in view.constraints {
+                let isRichTextTop = (constraint.firstItem === richTextLabel && constraint.secondItem === maxItemsLabel && constraint.firstAttribute == .top) ||
+                    (constraint.firstItem === maxItemsLabel && constraint.secondItem === richTextLabel && constraint.secondAttribute == .top)
+                let isLaunchTop = (constraint.firstItem === launchAtLoginButton && constraint.secondItem === pastesRichTextButton && constraint.firstAttribute == .top) ||
+                    (constraint.firstItem === pastesRichTextButton && constraint.secondItem === launchAtLoginButton && constraint.secondAttribute == .top)
+                let isLaunchBottom = (constraint.firstItem === view && constraint.secondItem === launchAtLoginButton && constraint.firstAttribute == .bottom) ||
+                    (constraint.firstItem === launchAtLoginButton && constraint.secondItem === view && constraint.firstAttribute == .bottom)
+                if isRichTextTop || isLaunchTop || isLaunchBottom {
+                    constraint.isActive = false
+                }
             }
             
             NSLayoutConstraint.activate([
                 label.topAnchor.constraint(equalTo: maxItemsLabel.bottomAnchor, constant: 14),
-                label.trailingAnchor.constraint(equalTo: maxItemsLabel.trailingAnchor),
-                label.leadingAnchor.constraint(greaterThanOrEqualTo: view.leadingAnchor, constant: 20),
+                label.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 20),
                 fullViewSizePopUpButton.centerYAnchor.constraint(equalTo: label.centerYAnchor),
-                fullViewSizePopUpButton.leadingAnchor.constraint(equalTo: maxHistoryItemsPopUpButton.leadingAnchor),
-                richTextLabel.topAnchor.constraint(equalTo: label.bottomAnchor, constant: 19)
+                fullViewSizePopUpButton.leadingAnchor.constraint(equalTo: label.trailingAnchor, constant: 8),
+                launchAtLoginButton.topAnchor.constraint(equalTo: label.bottomAnchor, constant: 16),
+                richTextLabel.topAnchor.constraint(equalTo: launchAtLoginButton.bottomAnchor, constant: 18),
+                pastesRichTextButton.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -20)
             ])
         }
         

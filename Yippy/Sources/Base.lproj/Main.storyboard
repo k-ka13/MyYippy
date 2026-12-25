@@ -986,7 +986,6 @@
                             <constraint firstAttribute="bottom" secondItem="Lgn-Ch-kBx" secondAttribute="bottom" constant="20" id="gg2-eG-1kO"/>
                             <constraint firstItem="TWN-WL-Sbc" firstAttribute="top" secondItem="pEh-ph-rnW" secondAttribute="bottom" constant="-15" id="nle-tM-fXF"/>
                             <constraint firstItem="du7-gj-uyC" firstAttribute="leading" secondItem="pEh-ph-rnW" secondAttribute="trailing" constant="8" id="x3t-0B-g1a"/>
-                            <constraint firstAttribute="trailing" secondItem="Hp5-Bs-j3i" secondAttribute="trailing" constant="85" id="z9N-Qs-cFd"/>
                         </constraints>
                     </view>
                     <connections>

@@ -70,7 +70,16 @@ class PreviewTextViewController: NSViewController, PreviewViewController {
     }
     
     func configureView(forItem item: HistoryItem) -> NSRect {
-        let text = HistoryItemText.getAttributedString(forItem: item, usingItemRtf: isRichText)
+        let text: NSAttributedString
+        if isRichText, item.getRtfAttributedString() != nil {
+            text = HistoryItemText.getAttributedString(forItem: item, usingItemRtf: true)
+        } else {
+            let font = NSFont(name: "SF Mono Regular", size: 14) ?? NSFont.monospacedSystemFont(ofSize: 14, weight: .regular)
+            text = NSAttributedString(string: HistoryItemText.getString(forItem: item), attributes: [
+                .font: font,
+                .foregroundColor: NSColor.labelColor
+            ])
+        }
         let frame = PanelPosition.fullViewFrame(forScreen: State.main.currentScreen.value)
         
         let minWidth = max(100, frame.width - padding.xTotal)

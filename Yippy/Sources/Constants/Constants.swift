@@ -91,5 +91,9 @@ struct Constants {
         static let maxHistoryItemsDefaultIndex = 3
         
         static let maxHistoryItemsDefault = Constants.settings.maxHistoryItemsOptions[Constants.settings.maxHistoryItemsDefaultIndex]
+        
+        static let fullViewSizeOptions = [50, 55, 60, 65, 70, 75, 80]
+        
+        static let fullViewSizeDefaultIndex = 0
     }
 }

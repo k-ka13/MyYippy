@@ -25,8 +25,11 @@ class PreviewWindowController: NSWindowController {
     private var localInputMonitor: Any?
     private var globalMouseMonitor: Any?
     private var backdropWindow: NSWindow?
+    private var zoomHintImageView: NSImageView?
+    private var zoomHintHideWorkItem: DispatchWorkItem?
     
     deinit {
+        zoomHintHideWorkItem?.cancel()
         stopMouseMonitors()
         backdropWindow?.orderOut(nil)
     }
@@ -47,7 +50,9 @@ class PreviewWindowController: NSWindowController {
         window.backgroundColor = .clear
         window.hasShadow = false
         let previewWC = PreviewWindowController(window: window)
-        previewWC.backdropWindow = createBackdropWindow()
+        let (backdrop, hintView) = createBackdropWindow()
+        previewWC.backdropWindow = backdrop
+        previewWC.zoomHintImageView = hintView
         
         previewWC.previewTextViewController = createPreviewViewController()
         previewWC.previewImageViewController = createPreviewViewController()
@@ -58,7 +63,7 @@ class PreviewWindowController: NSWindowController {
         return previewWC
     }
 
-    private static func createBackdropWindow() -> NSWindow {
+    private static func createBackdropWindow() -> (NSWindow, NSImageView) {
         let backdrop = NSWindow(contentRect: .zero, styleMask: .borderless, backing: .buffered, defer: true)
         backdrop.level = NSWindow.Level(NSWindow.Level.mainMenu.rawValue - 1)
         backdrop.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
@@ -74,7 +79,14 @@ class PreviewWindowController: NSWindowController {
         glassView.alphaValue = 1.0
         backdrop.contentView = glassView
 
-        return backdrop
+        let hintView = NSImageView(frame: .zero)
+        hintView.image = NSImage(named: NSImage.Name("fingers-zoom"))
+        hintView.imageScaling = .scaleProportionallyUpOrDown
+        hintView.contentTintColor = NSColor.white.withAlphaComponent(0.75)
+        hintView.isHidden = true
+        glassView.addSubview(hintView)
+
+        return (backdrop, hintView)
     }
     
     func subscribeTo(previewItem: BehaviorRelay<HistoryItem?>) -> Disposable {
@@ -93,14 +105,53 @@ class PreviewWindowController: NSWindowController {
                     if let backdropNumber = self.backdropWindow?.windowNumber {
                         self.window?.order(.above, relativeTo: backdropNumber)
                     }
+                    self.showZoomHintIfNeeded()
                     self.startMouseMonitors()
                 }
                 else {
+                    self.hideZoomHint()
                     self.stopMouseMonitors()
                     self.backdropWindow?.orderOut(nil)
                     self.close()
                 }
             })
+    }
+
+    private func showZoomHintIfNeeded() {
+        zoomHintHideWorkItem?.cancel()
+        guard (contentViewController as? PreviewViewController)?.zoomScrollView != nil,
+              let backdrop = backdropWindow,
+              let previewFrame = window?.frame,
+              let hintView = zoomHintImageView else {
+            hideZoomHint()
+            return
+        }
+        let iconSize: CGFloat = 32
+        let x = (previewFrame.midX - backdrop.frame.minX) - iconSize / 2
+        let y = max(16, (previewFrame.minY - backdrop.frame.minY) - 16 - iconSize)
+        hintView.frame = NSRect(x: x, y: y, width: iconSize, height: iconSize)
+        hintView.alphaValue = 1.0
+        hintView.isHidden = false
+
+        let workItem = DispatchWorkItem { [weak self] in
+            NSAnimationContext.runAnimationGroup { context in
+                context.duration = 0.35
+                self?.zoomHintImageView?.animator().alphaValue = 0.0
+            } completionHandler: { [weak self] in
+                if self?.zoomHintHideWorkItem?.isCancelled == false {
+                    self?.zoomHintImageView?.isHidden = true
+                }
+            }
+        }
+        zoomHintHideWorkItem = workItem
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5, execute: workItem)
+    }
+
+    private func hideZoomHint() {
+        zoomHintHideWorkItem?.cancel()
+        zoomHintHideWorkItem = nil
+        zoomHintImageView?.alphaValue = 0.0
+        zoomHintImageView?.isHidden = true
     }
     
     private func startMouseMonitors() {

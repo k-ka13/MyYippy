@@ -10,7 +10,7 @@ import Foundation
 import Cocoa
 import RxSwift
 
-class GeneralSettingsViewController: NSViewController, NSTextFieldDelegate {
+class GeneralSettingsViewController: NSViewController {
     
     
     @IBOutlet var maxHistoryItemsPopUpButton: NSPopUpButton!
@@ -18,17 +18,17 @@ class GeneralSettingsViewController: NSViewController, NSTextFieldDelegate {
     @IBOutlet var pastesRichTextButton: NSButton!
     @IBOutlet var launchAtLoginButton: NSButton!
     
-    private var fullViewSizeTextField: NSTextField!
+    private var fullViewSizePopUpButton: NSPopUpButton!
     private var disposeBag = DisposeBag()
     
     override func viewDidLoad() {
         super.viewDidLoad()
         
         setupMaxHistoryItemsPopUpButton()
+        setupFullViewSizePopUpButton()
         setupShowsRichTextButton()
         setupPastesRichTextButton()
         setupLaunchAtLoginButton()
-        setupFullViewSizeField()
     }
     
     // MARK: Setup view
@@ -69,33 +69,43 @@ class GeneralSettingsViewController: NSViewController, NSTextFieldDelegate {
         launchAtLoginButton.action = #selector(onLaunchAtLoginButtonClicked)
     }
     
-    private func setupFullViewSizeField() {
-        if let oldBottom = view.constraints.first(where: {
-            ($0.firstItem === view && $0.secondItem === launchAtLoginButton && $0.firstAttribute == .bottom) ||
-            ($0.firstItem === launchAtLoginButton && $0.secondItem === view && $0.firstAttribute == .bottom)
-        }) {
-            oldBottom.isActive = false
+    private func setupFullViewSizePopUpButton() {
+        fullViewSizePopUpButton = NSPopUpButton(frame: .zero, pullsDown: false)
+        fullViewSizePopUpButton.translatesAutoresizingMaskIntoConstraints = false
+        for val in Constants.settings.fullViewSizeOptions {
+            fullViewSizePopUpButton.addItem(withTitle: "\(val)%")
         }
+        fullViewSizePopUpButton.target = self
+        fullViewSizePopUpButton.action = #selector(onFullViewSizeSelected)
+        view.addSubview(fullViewSizePopUpButton)
         
-        let label = NSTextField(labelWithString: "Full View size (%):")
+        let label = NSTextField(labelWithString: "Full View window size:")
+        label.alignment = .right
         label.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(label)
         
-        fullViewSizeTextField = NSTextField(string: "\(State.main.fullViewSizePercent.value)")
-        fullViewSizeTextField.translatesAutoresizingMaskIntoConstraints = false
-        fullViewSizeTextField.delegate = self
-        fullViewSizeTextField.target = self
-        fullViewSizeTextField.action = #selector(onFullViewSizeChanged)
-        view.addSubview(fullViewSizeTextField)
+        let maxItemsLabel = view.subviews.compactMap { $0 as? NSTextField }.first { $0.stringValue == "Maximum number of items saved:" }
+        let richTextLabel = view.subviews.compactMap { $0 as? NSTextField }.first { $0.stringValue == "Rich text:" }
         
-        NSLayoutConstraint.activate([
-            label.topAnchor.constraint(equalTo: launchAtLoginButton.bottomAnchor, constant: 14),
-            label.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 20),
-            fullViewSizeTextField.centerYAnchor.constraint(equalTo: label.centerYAnchor),
-            fullViewSizeTextField.leadingAnchor.constraint(equalTo: label.trailingAnchor, constant: 8),
-            fullViewSizeTextField.widthAnchor.constraint(equalToConstant: 64),
-            label.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -20)
-        ])
+        if let maxItemsLabel = maxItemsLabel, let richTextLabel = richTextLabel {
+            if let oldRichTextTop = view.constraints.first(where: {
+                ($0.firstItem === richTextLabel && $0.secondItem === maxItemsLabel && $0.firstAttribute == .top) ||
+                ($0.firstItem === maxItemsLabel && $0.secondItem === richTextLabel && $0.secondAttribute == .top)
+            }) {
+                oldRichTextTop.isActive = false
+            }
+            
+            NSLayoutConstraint.activate([
+                label.topAnchor.constraint(equalTo: maxItemsLabel.bottomAnchor, constant: 14),
+                label.trailingAnchor.constraint(equalTo: maxItemsLabel.trailingAnchor),
+                label.leadingAnchor.constraint(greaterThanOrEqualTo: view.leadingAnchor, constant: 20),
+                fullViewSizePopUpButton.centerYAnchor.constraint(equalTo: label.centerYAnchor),
+                fullViewSizePopUpButton.leadingAnchor.constraint(equalTo: maxHistoryItemsPopUpButton.leadingAnchor),
+                richTextLabel.topAnchor.constraint(equalTo: label.bottomAnchor, constant: 19)
+            ])
+        }
+        
+        State.main.fullViewSizePercent.subscribe(onNext: onFullViewSizePercent).disposed(by: disposeBag)
     }
     
     // MARK: Bind to settings
@@ -117,6 +127,13 @@ class GeneralSettingsViewController: NSViewController, NSTextFieldDelegate {
     
     private func onLaunchAtLogin(_ launchAtLogin: Bool) {
         launchAtLoginButton.state = launchAtLogin ? .on : .off
+    }
+    
+    private func onFullViewSizePercent(_ percent: Int) {
+        let newIndex = Constants.settings.fullViewSizeOptions.firstIndex(of: percent) ?? Constants.settings.fullViewSizeDefaultIndex
+        if newIndex != fullViewSizePopUpButton.indexOfSelectedItem {
+            fullViewSizePopUpButton.selectItem(at: newIndex)
+        }
     }
     
     // MARK: Handle Actions
@@ -144,18 +161,9 @@ class GeneralSettingsViewController: NSViewController, NSTextFieldDelegate {
         }
     }
     
-    func controlTextDidChange(_ obj: Notification) {
-        applyFullViewSizeInput()
-    }
-    
-    @objc private func onFullViewSizeChanged() {
-        applyFullViewSizeInput()
-    }
-    
-    private func applyFullViewSizeInput() {
-        let trimmed = fullViewSizeTextField.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
-        if let value = Int(trimmed) {
-            State.main.fullViewSizePercent.accept(value)
-        }
+    @objc private func onFullViewSizeSelected() {
+        let index = fullViewSizePopUpButton.indexOfSelectedItem
+        guard index >= 0 && index < Constants.settings.fullViewSizeOptions.count else { return }
+        State.main.fullViewSizePercent.accept(Constants.settings.fullViewSizeOptions[index])
     }
 }

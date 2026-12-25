@@ -10,7 +10,7 @@ import Foundation
 import Cocoa
 import RxSwift
 
-class GeneralSettingsViewController: NSViewController {
+class GeneralSettingsViewController: NSViewController, NSTextFieldDelegate {
     
     
     @IBOutlet var maxHistoryItemsPopUpButton: NSPopUpButton!
@@ -18,6 +18,7 @@ class GeneralSettingsViewController: NSViewController {
     @IBOutlet var pastesRichTextButton: NSButton!
     @IBOutlet var launchAtLoginButton: NSButton!
     
+    private var fullViewSizeTextField: NSTextField!
     private var disposeBag = DisposeBag()
     
     override func viewDidLoad() {
@@ -27,6 +28,7 @@ class GeneralSettingsViewController: NSViewController {
         setupShowsRichTextButton()
         setupPastesRichTextButton()
         setupLaunchAtLoginButton()
+        setupFullViewSizeField()
     }
     
     // MARK: Setup view
@@ -65,6 +67,35 @@ class GeneralSettingsViewController: NSViewController {
         
         launchAtLoginButton.target = self
         launchAtLoginButton.action = #selector(onLaunchAtLoginButtonClicked)
+    }
+    
+    private func setupFullViewSizeField() {
+        if let oldBottom = view.constraints.first(where: {
+            ($0.firstItem === view && $0.secondItem === launchAtLoginButton && $0.firstAttribute == .bottom) ||
+            ($0.firstItem === launchAtLoginButton && $0.secondItem === view && $0.firstAttribute == .bottom)
+        }) {
+            oldBottom.isActive = false
+        }
+        
+        let label = NSTextField(labelWithString: "Full View size (%):")
+        label.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(label)
+        
+        fullViewSizeTextField = NSTextField(string: "\(State.main.fullViewSizePercent.value)")
+        fullViewSizeTextField.translatesAutoresizingMaskIntoConstraints = false
+        fullViewSizeTextField.delegate = self
+        fullViewSizeTextField.target = self
+        fullViewSizeTextField.action = #selector(onFullViewSizeChanged)
+        view.addSubview(fullViewSizeTextField)
+        
+        NSLayoutConstraint.activate([
+            label.topAnchor.constraint(equalTo: launchAtLoginButton.bottomAnchor, constant: 14),
+            label.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 20),
+            fullViewSizeTextField.centerYAnchor.constraint(equalTo: label.centerYAnchor),
+            fullViewSizeTextField.leadingAnchor.constraint(equalTo: label.trailingAnchor, constant: 8),
+            fullViewSizeTextField.widthAnchor.constraint(equalToConstant: 64),
+            label.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -20)
+        ])
     }
     
     // MARK: Bind to settings
@@ -110,6 +141,21 @@ class GeneralSettingsViewController: NSViewController {
         }
         else {
             LoginServiceKit.removeLoginItems()
+        }
+    }
+    
+    func controlTextDidChange(_ obj: Notification) {
+        applyFullViewSizeInput()
+    }
+    
+    @objc private func onFullViewSizeChanged() {
+        applyFullViewSizeInput()
+    }
+    
+    private func applyFullViewSizeInput() {
+        let trimmed = fullViewSizeTextField.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let value = Int(trimmed) {
+            State.main.fullViewSizePercent.accept(value)
         }
     }
 }

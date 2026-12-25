@@ -33,6 +33,8 @@ class State {
     
     var pastesRichText: BehaviorRelay<Bool>
     
+    var fullViewSizePercent: BehaviorRelay<Int>
+    
     var disposeBag: DisposeBag
     
     // History
@@ -54,6 +56,7 @@ class State {
         self.launchAtLogin = BehaviorRelay<Bool>(value: LoginServiceKit.isExistLoginItems())
         self.showsRichText = BehaviorRelay<Bool>(value: settings.showsRichText)
         self.pastesRichText = BehaviorRelay<Bool>(value: settings.pastesRichText)
+        self.fullViewSizePercent = BehaviorRelay<Int>(value: settings.fullViewSizePercent)
         self.currentScreen = BehaviorRelay<NSScreen>(value: Self.getCurrentScreen(forMouseLocation: NSEvent.mouseLocation))
         self.disposeBag = disposeBag
         
@@ -85,6 +88,7 @@ class State {
         settings.bindMaxHistoryTo(state: state.history.maxItems).disposed(by: disposeBag)
         settings.bindShowsRichTextTo(state: state.showsRichText.asObservable()).disposed(by: disposeBag)
         settings.bindPastesRichTextTo(state: state.pastesRichText.asObservable()).disposed(by: disposeBag)
+        settings.bindFullViewSizePercentTo(state: state.fullViewSizePercent.asObservable()).disposed(by: disposeBag)
     }
     
     static func monitorPastesRichText(state: State) {

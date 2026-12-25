@@ -71,7 +71,7 @@ class PreviewTextViewController: NSViewController, PreviewViewController {
     
     func configureView(forItem item: HistoryItem) -> NSRect {
         let text = HistoryItemText.getAttributedString(forItem: item, usingItemRtf: isRichText)
-        let frame = PanelPosition.centerSmall.getFrame(forScreen: State.main.currentScreen.value)
+        let frame = PanelPosition.fullViewFrame(forScreen: State.main.currentScreen.value)
         
         let minWidth = max(100, frame.width - padding.xTotal)
         let minHeight = max(100, frame.height - padding.yTotal)

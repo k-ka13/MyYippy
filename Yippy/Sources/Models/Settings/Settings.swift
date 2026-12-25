@@ -20,13 +20,25 @@ struct Settings: Codable, DefaultStorable {
         pasteboardChangeCount: Int,
         maxHistory: Int,
         showsRichText: Bool,
-        pastesRichText: Bool
+        pastesRichText: Bool,
+        fullViewSizePercent: Int
     ) {
         self.panelPosition = panelPosition
         self.pasteboardChangeCount = pasteboardChangeCount
         self.maxHistory = maxHistory
         self.showsRichText = showsRichText
         self.pastesRichText = pastesRichText
+        self.fullViewSizePercent = fullViewSizePercent
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.panelPosition = try container.decode(PanelPosition.self, forKey: .panelPosition)
+        self.pasteboardChangeCount = try container.decode(Int.self, forKey: .pasteboardChangeCount)
+        self.maxHistory = try container.decode(Int.self, forKey: .maxHistory)
+        self.showsRichText = try container.decode(Bool.self, forKey: .showsRichText)
+        self.pastesRichText = try container.decode(Bool.self, forKey: .pastesRichText)
+        self.fullViewSizePercent = try container.decodeIfPresent(Int.self, forKey: .fullViewSizePercent) ?? 50
     }
     
     static var main: Settings! {
@@ -49,7 +61,8 @@ struct Settings: Codable, DefaultStorable {
         pasteboardChangeCount: -1,
         maxHistory: Constants.settings.maxHistoryItemsDefault,
         showsRichText: true,
-        pastesRichText: true
+        pastesRichText: true,
+        fullViewSizePercent: 50
     )
     
     // MARK: - Settings
@@ -63,6 +76,8 @@ struct Settings: Codable, DefaultStorable {
     var showsRichText: Bool
     
     var pastesRichText: Bool
+    
+    var fullViewSizePercent: Int
     
     
     // MARK: - State Binding Methods
@@ -94,6 +109,12 @@ struct Settings: Codable, DefaultStorable {
     func bindPastesRichTextTo(state: Observable<Bool>) -> Disposable {
         return state.bind { (x) in
             Settings.main.pastesRichText = x
+        }
+    }
+
+    func bindFullViewSizePercentTo(state: Observable<Int>) -> Disposable {
+        return state.bind { (x) in
+            Settings.main.fullViewSizePercent = x
         }
     }
 }

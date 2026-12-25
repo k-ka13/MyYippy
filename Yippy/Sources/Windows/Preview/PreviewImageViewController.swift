@@ -37,7 +37,7 @@ class PreviewImageViewController: NSViewController, PreviewViewController {
         
         imageView = NSImageView(frame: .zero)
         imageView.translatesAutoresizingMaskIntoConstraints = true
-        imageView.imageScaling = .scaleProportionallyUpOrDown
+        imageView.imageScaling = .scaleProportionallyDown
         imageView.imageAlignment = .alignCenter
         scrollView.documentView = imageView
         
@@ -70,20 +70,6 @@ class PreviewImageViewController: NSViewController, PreviewViewController {
     }
     
     func calculateWindowFrame(forImage image: NSImage) -> NSRect {
-        let targetFrame = PanelPosition.centerSmall.getFrame(forScreen: State.main.currentScreen.value)
-        let maxWindowWidth = targetFrame.width
-        let maxWindowHeight = targetFrame.height
-        
-        guard image.size.width > 0 && image.size.height > 0 else {
-            return targetFrame
-        }
-        
-        let scale = min(maxWindowWidth / image.size.width, maxWindowHeight / image.size.height, 1.0)
-        let windowWidth = image.size.width * scale
-        let windowHeight = image.size.height * scale
-        
-        let center = NSPoint(x: targetFrame.midX - windowWidth / 2, y: targetFrame.midY - windowHeight / 2)
-        
-        return NSRect(origin: center, size: NSSize(width: windowWidth, height: windowHeight))
+        return PanelPosition.fullViewFrame(forScreen: State.main.currentScreen.value)
     }
 }

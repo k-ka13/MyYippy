@@ -96,6 +96,13 @@ enum PanelPosition: Int, Codable, CaseIterable {
         return false
     }
     
+    static func fullViewFrame(forScreen screen: NSScreen, percent: Int = State.main.fullViewSizePercent.value) -> NSRect {
+        let clamped = max(10, min(percent, 100))
+        let factor = CGFloat(clamped) / 100.0
+        let size = NSSize(width: screen.frame.width * factor, height: screen.frame.height * factor)
+        return centerRect(ofSize: size, inRect: screen.frame)
+    }
+
     private static func centerRect(ofSize size: NSSize, inRect rect: NSRect) -> NSRect {
         return NSRect(origin: NSPoint(x: (rect.width - size.width) / 2 + rect.minX, y: (rect.height - size.height) / 2 + rect.minY), size: size)
     }

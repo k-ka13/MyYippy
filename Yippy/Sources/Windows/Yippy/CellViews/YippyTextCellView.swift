@@ -13,7 +13,7 @@ class YippyTextCellView: YippyItemBaseCellView, YippyItem {
     // MARK: - UI Constants
     
     static let padding = NSEdgeInsets(top: 10, left: 10, bottom: 10, right: 10)
-    static let colorPillSize = NSSize(width: 24, height: 16)
+    static let colorPillSize = NSSize(width: 48, height: 16)
     static let colorPillSpacing: CGFloat = 8
     
     static let textInset = NSEdgeInsetsZero // NSEdgeInsets(top: 10, left: 20, bottom: 10, right: 20)
@@ -56,7 +56,7 @@ class YippyTextCellView: YippyItemBaseCellView, YippyItem {
         colorPillView = NSView(frame: .zero)
         colorPillView.translatesAutoresizingMaskIntoConstraints = false
         colorPillView.wantsLayer = true
-        colorPillView.layer?.cornerRadius = 4
+        colorPillView.layer?.cornerRadius = 8
         colorPillView.layer?.borderWidth = 0.75
         colorPillView.layer?.borderColor = NSColor.systemGray.withAlphaComponent(0.5).cgColor
         colorPillView.isHidden = true

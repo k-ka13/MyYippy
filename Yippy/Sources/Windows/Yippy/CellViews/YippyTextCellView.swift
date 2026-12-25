@@ -79,7 +79,7 @@ class YippyTextCellView: YippyItemBaseCellView, YippyItem {
     
     func setupCell(withYippyTableView yippyTableView: YippyTableView, forHistoryItem historyItem: HistoryItem, at i: Int) {
         if let color = historyItem.getParsedColor() {
-            colorPillView.layer?.backgroundColor = color.withAlphaComponent(1.0).cgColor
+            colorPillView.layer?.backgroundColor = color.cgColor
             colorPillView.isHidden = false
             textLeadingConstraint.constant = Self.padding.left + Self.colorPillSize.width + Self.colorPillSpacing
         } else {

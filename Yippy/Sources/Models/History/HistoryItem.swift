@@ -244,10 +244,10 @@ class HistoryItem: NSObject {
     func getParsedColor() -> NSColor? {
         guard getFileUrl() == nil, let raw = getPlainString() else { return nil }
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, trimmed.count <= 40 else { return nil }
+        guard !trimmed.isEmpty, trimmed.count <= 48 else { return nil }
 
-        if trimmed.hasPrefix("#") {
-            let hex = String(trimmed.dropFirst())
+        if trimmed.hasPrefix("#") || (trimmed.count == 6 && trimmed.allSatisfy({ $0.isHexDigit })) {
+            let hex = trimmed.hasPrefix("#") ? String(trimmed.dropFirst()) : trimmed
             guard hex.allSatisfy({ $0.isHexDigit }), let value = UInt64(hex, radix: 16) else { return nil }
             switch hex.count {
             case 3:
@@ -289,14 +289,139 @@ class HistoryItem: NSObject {
             return nil
         }
 
-        let parts = trimmed.split(separator: ",", omittingEmptySubsequences: false).map { $0.trimmingCharacters(in: .whitespaces) }
+        if (lower.hasPrefix("hsl(") || lower.hasPrefix("hsla(")) && lower.hasSuffix(")") {
+            let startIdx = lower.index(lower.startIndex, offsetBy: lower.hasPrefix("hsla(") ? 5 : 4)
+            let endIdx = lower.index(before: lower.endIndex)
+            return Self.parseHSL(String(lower[startIdx..<endIdx]))
+        }
+
+        if lower.hasPrefix("oklch(") && lower.hasSuffix(")") {
+            let startIdx = lower.index(lower.startIndex, offsetBy: 6)
+            let endIdx = lower.index(before: lower.endIndex)
+            return Self.parseOKLCH(String(lower[startIdx..<endIdx]))
+        }
+
+        let unwrapped = (trimmed.hasPrefix("(") && trimmed.hasSuffix(")"))
+            ? String(trimmed.dropFirst().dropLast())
+            : trimmed
+        let parts = unwrapped.split(separator: ",", omittingEmptySubsequences: false).map { $0.trimmingCharacters(in: .whitespaces) }
         if parts.count == 3,
            let r = Int(parts[0]), let g = Int(parts[1]), let b = Int(parts[2]),
            (0...255).contains(r), (0...255).contains(g), (0...255).contains(b) {
             return NSColor(srgbRed: CGFloat(r) / 255.0, green: CGFloat(g) / 255.0, blue: CGFloat(b) / 255.0, alpha: 1.0)
         }
+        if parts.count == 4,
+           let r = Int(parts[0]), let g = Int(parts[1]), let b = Int(parts[2]), let a = Double(parts[3]),
+           (0...255).contains(r), (0...255).contains(g), (0...255).contains(b), (0.0...1.0).contains(a) {
+            return NSColor(srgbRed: CGFloat(r) / 255.0, green: CGFloat(g) / 255.0, blue: CGFloat(b) / 255.0, alpha: CGFloat(a))
+        }
 
         return nil
+    }
+
+    private static func splitColorArgs(_ body: String) -> (channels: [String], alpha: String?)? {
+        let slashParts = body.split(separator: "/", omittingEmptySubsequences: false).map { $0.trimmingCharacters(in: .whitespaces) }
+        guard slashParts.count <= 2 else { return nil }
+        let alphaStr = slashParts.count == 2 ? slashParts[1] : nil
+        let mainPart = slashParts[0]
+        let channels: [String]
+        if mainPart.contains(",") {
+            channels = mainPart.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
+        } else {
+            channels = mainPart.split(whereSeparator: { $0.isWhitespace }).map(String.init)
+        }
+        if alphaStr == nil && channels.count == 4 {
+            return (Array(channels[0..<3]), channels[3])
+        }
+        guard channels.count == 3 else { return nil }
+        return (channels, alphaStr)
+    }
+
+    private static func parseUnitOrPercent(_ token: String, percentScale: Double = 1.0) -> Double? {
+        if token.hasSuffix("%") {
+            guard let val = Double(token.dropLast()) else { return nil }
+            return (val / 100.0) * percentScale
+        }
+        return Double(token)
+    }
+
+    private static func parseDegrees(_ token: String) -> Double? {
+        if token == "none" { return 0 }
+        let clean = token.hasSuffix("deg") ? String(token.dropLast(3)) : token
+        guard let deg = Double(clean), deg.isFinite else { return nil }
+        let mod = deg.truncatingRemainder(dividingBy: 360.0)
+        return mod < 0 ? mod + 360.0 : mod
+    }
+
+    private static func parseHSL(_ body: String) -> NSColor? {
+        guard let (ch, alphaStr) = splitColorArgs(body),
+              let h = parseDegrees(ch[0]),
+              let sRaw = parseUnitOrPercent(ch[1]),
+              let lRaw = parseUnitOrPercent(ch[2]) else { return nil }
+        let s = min(max(sRaw, 0.0), 1.0)
+        let l = min(max(lRaw, 0.0), 1.0)
+        let alpha: Double
+        if let alphaStr = alphaStr {
+            guard let a = parseUnitOrPercent(alphaStr) else { return nil }
+            alpha = min(max(a, 0.0), 1.0)
+        } else {
+            alpha = 1.0
+        }
+
+        let c = (1.0 - abs(2.0 * l - 1.0)) * s
+        let x = c * (1.0 - abs((h / 60.0).truncatingRemainder(dividingBy: 2.0) - 1.0))
+        let m = l - c / 2.0
+        let (r1, g1, b1): (Double, Double, Double)
+        switch h {
+        case 0..<60: (r1, g1, b1) = (c, x, 0)
+        case 60..<120: (r1, g1, b1) = (x, c, 0)
+        case 120..<180: (r1, g1, b1) = (0, c, x)
+        case 180..<240: (r1, g1, b1) = (0, x, c)
+        case 240..<300: (r1, g1, b1) = (x, 0, c)
+        default: (r1, g1, b1) = (c, 0, x)
+        }
+        return NSColor(srgbRed: CGFloat(r1 + m), green: CGFloat(g1 + m), blue: CGFloat(b1 + m), alpha: CGFloat(alpha))
+    }
+
+    private static func parseOKLCH(_ body: String) -> NSColor? {
+        guard let (ch, alphaStr) = splitColorArgs(body),
+              let lRaw = parseUnitOrPercent(ch[0]),
+              let cRaw = parseUnitOrPercent(ch[1], percentScale: 0.4),
+              let h = parseDegrees(ch[2]) else { return nil }
+        let L = min(max(lRaw, 0.0), 1.0)
+        let C = max(cRaw, 0.0)
+        let alpha: Double
+        if let alphaStr = alphaStr {
+            guard let a = parseUnitOrPercent(alphaStr) else { return nil }
+            alpha = min(max(a, 0.0), 1.0)
+        } else {
+            alpha = 1.0
+        }
+
+        let hRad = h * .pi / 180.0
+        let a = C * cos(hRad)
+        let b = C * sin(hRad)
+
+        let l_ = L + 0.3963377774 * a + 0.2158037573 * b
+        let m_ = L - 0.1055613458 * a - 0.0638541728 * b
+        let s_ = L - 0.0894841775 * a - 1.2914855480 * b
+
+        let l = l_ * l_ * l_
+        let m = m_ * m_ * m_
+        let s = s_ * s_ * s_
+
+        let rLin = +4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s
+        let gLin = -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s
+        let bLin = -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s
+
+        func toSRGB(_ val: Double) -> CGFloat {
+            let clamped = min(max(val, 0.0), 1.0)
+            return clamped <= 0.0031308
+                ? CGFloat(12.92 * clamped)
+                : CGFloat(1.055 * pow(clamped, 1.0 / 2.4) - 0.055)
+        }
+
+        return NSColor(srgbRed: toSRGB(rLin), green: toSRGB(gLin), blue: toSRGB(bLin), alpha: CGFloat(alpha))
     }
     
     private func isStringLink(string: String) -> Bool {

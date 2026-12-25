@@ -50,6 +50,31 @@ class HistoryItem: NSObject {
     ///
     /// This value is used when determining the writable types for an item.
     static var pastesRichText = true
+
+    private static let imageCache: NSCache<NSString, NSImage> = {
+        let cache = NSCache<NSString, NSImage>()
+        cache.countLimit = 40
+        cache.totalCostLimit = 64 * 1024 * 1024
+        return cache
+    }()
+
+    private static let rtfCache: NSCache<NSString, NSAttributedString> = {
+        let cache = NSCache<NSString, NSAttributedString>()
+        cache.countLimit = 80
+        cache.totalCostLimit = 10 * 1024 * 1024
+        return cache
+    }()
+
+    private static func clearRenderedCache(forId id: UUID) {
+        let prefix = id.uuidString
+        imageCache.removeObject(forKey: "\(prefix)_tiff" as NSString)
+        imageCache.removeObject(forKey: "\(prefix)_png" as NSString)
+        rtfCache.removeObject(forKey: prefix as NSString)
+    }
+
+    deinit {
+        Self.clearRenderedCache(forId: fsId)
+    }
     
     
     // MARK: - Constructors
@@ -127,6 +152,7 @@ class HistoryItem: NSObject {
     func stopCaching(unsavedData: [NSPasteboard.PasteboardType: Data]? = nil) {
         self._unsavedData = unsavedData
         cache.unregisterItem(withId: fsId)
+        Self.clearRenderedCache(forId: fsId)
     }
     
     func getImage() -> NSImage? {
@@ -140,8 +166,18 @@ class HistoryItem: NSObject {
     }
     
     func getTiffImage() -> NSImage? {
-        guard let tiffData = data(forType: .tiff) else { return nil }
-        return NSImage(data: tiffData)
+        let key = "\(fsId.uuidString)_tiff" as NSString
+        if let cached = Self.imageCache.object(forKey: key) {
+            return cached
+        }
+        guard let tiffData = data(forType: .tiff),
+              let image = NSImage(data: tiffData) else { return nil }
+        let pixelBytes = (image.size.width.isFinite && image.size.height.isFinite)
+            ? Int(max(0, image.size.width) * max(0, image.size.height) * 4)
+            : 0
+        let cost = max(tiffData.count, pixelBytes)
+        Self.imageCache.setObject(image, forKey: key, cost: cost)
+        return image
     }
     
     func getPlainString() -> String? {
@@ -150,8 +186,14 @@ class HistoryItem: NSObject {
     }
     
     func getRtfAttributedString() -> NSAttributedString? {
-        guard let data = data(forType: .rtf) else { return nil }
-        return NSAttributedString(rtf: data, documentAttributes: nil)
+        let key = fsId.uuidString as NSString
+        if let cached = Self.rtfCache.object(forKey: key) {
+            return cached
+        }
+        guard let data = data(forType: .rtf),
+              let attrStr = NSAttributedString(rtf: data, documentAttributes: nil) else { return nil }
+        Self.rtfCache.setObject(attrStr, forKey: key, cost: max(data.count, attrStr.length * 2))
+        return attrStr
     }
     
     func getHtmlRawString() -> String? {
@@ -180,8 +222,18 @@ class HistoryItem: NSObject {
     }
     
     func getPng() -> NSImage? {
-        guard let data = data(forType: .png) else { return nil }
-        return NSImage(data: data)
+        let key = "\(fsId.uuidString)_png" as NSString
+        if let cached = Self.imageCache.object(forKey: key) {
+            return cached
+        }
+        guard let data = data(forType: .png),
+              let image = NSImage(data: data) else { return nil }
+        let pixelBytes = (image.size.width.isFinite && image.size.height.isFinite)
+            ? Int(max(0, image.size.width) * max(0, image.size.height) * 4)
+            : 0
+        let cost = max(data.count, pixelBytes)
+        Self.imageCache.setObject(image, forKey: key, cost: cost)
+        return image
     }
     
     func getThumbnailImage() -> NSImage? {

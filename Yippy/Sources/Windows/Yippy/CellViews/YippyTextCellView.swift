@@ -53,8 +53,10 @@ class YippyTextCellView: YippyItemBaseCellView, YippyItem {
         contentView.addConstraint(NSLayoutConstraint(item: contentView!, attribute: .bottom, relatedBy: .equal, toItem: itemTextView, attribute: .bottom, multiplier: 1, constant: Self.padding.bottom))
     }
     
+    static let displayCharacterLimit = 2500
+    
     func setupCell(withYippyTableView yippyTableView: YippyTableView, forHistoryItem historyItem: HistoryItem, at i: Int) {
-        itemTextView.attributedText = HistoryItemText.getAttributedString(forItem: historyItem, usingItemRtf: yippyTableView.isRichText)
+        itemTextView.attributedText = HistoryItemText.getAttributedString(forItem: historyItem, usingItemRtf: yippyTableView.isRichText, maxLength: Self.displayCharacterLimit)
         
         setHighlight(isSelected: yippyTableView.isRowSelected(i))
     }
@@ -82,7 +84,7 @@ class YippyTextCellView: YippyItemBaseCellView, YippyItem {
         let width = YippyTextCellView.getTextContainerWidth(cellWidth: cellWidth)
         
         // Create an attributed string of the text
-        let attrStr = HistoryItemText.getAttributedString(forItem: historyItem, usingItemRtf: yippyTableView.isRichText)
+        let attrStr = HistoryItemText.getAttributedString(forItem: historyItem, usingItemRtf: yippyTableView.isRichText, maxLength: Self.displayCharacterLimit)
         
         // Determine the height of the text
         let estTextHeight = attrStr.calculateSize(withMaxWidth: width).height

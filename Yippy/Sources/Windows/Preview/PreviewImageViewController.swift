@@ -24,7 +24,7 @@ class PreviewImageViewController: NSViewController, PreviewViewController {
         view.wantsLayer = true
         view.layer?.cornerRadius = 12
         view.layer?.masksToBounds = true
-        view.layer?.borderWidth = 0.75
+        view.layer?.borderWidth = 1.125
         let glassBorderColor = NSColor(calibratedWhite: 1.0, alpha: 0.22).cgColor
         (view as? YippyItemContentView)?.borderColorOverride = glassBorderColor
         view.layer?.borderColor = glassBorderColor

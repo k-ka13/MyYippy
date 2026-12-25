@@ -23,9 +23,11 @@ class PreviewWindowController: NSWindowController {
     
     private var localMouseMonitor: Any?
     private var globalMouseMonitor: Any?
+    private var backdropWindow: NSWindow?
     
     deinit {
         stopMouseMonitors()
+        backdropWindow?.orderOut(nil)
     }
     
     private static func createPreviewViewController<T>() -> T where T: PreviewViewController {
@@ -42,7 +44,9 @@ class PreviewWindowController: NSWindowController {
         window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         window.isOpaque = false
         window.backgroundColor = .clear
+        window.hasShadow = false
         let previewWC = PreviewWindowController(window: window)
+        previewWC.backdropWindow = createBackdropWindow()
         
         previewWC.previewTextViewController = createPreviewViewController()
         previewWC.previewImageViewController = createPreviewViewController()
@@ -52,6 +56,25 @@ class PreviewWindowController: NSWindowController {
         
         return previewWC
     }
+
+    private static func createBackdropWindow() -> NSWindow {
+        let backdrop = NSWindow(contentRect: .zero, styleMask: .borderless, backing: .buffered, defer: true)
+        backdrop.level = NSWindow.Level(NSWindow.Level.mainMenu.rawValue - 1)
+        backdrop.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        backdrop.isOpaque = false
+        backdrop.backgroundColor = .clear
+        backdrop.hasShadow = false
+
+        let glassView = NSVisualEffectView(frame: .zero)
+        glassView.autoresizingMask = [.width, .height]
+        glassView.blendingMode = .behindWindow
+        glassView.material = .hudWindow
+        glassView.state = .active
+        glassView.alphaValue = 1.0
+        backdrop.contentView = glassView
+
+        return backdrop
+    }
     
     func subscribeTo(previewItem: BehaviorRelay<HistoryItem?>) -> Disposable {
         return previewItem
@@ -59,12 +82,21 @@ class PreviewWindowController: NSWindowController {
                 guard let self = self else { return }
                 self.previewItem = item
                 if let item = item {
+                    let screenFrame = State.getCurrentScreen(forMouseLocation: NSEvent.mouseLocation).frame
+                    if let backdrop = self.backdropWindow {
+                        backdrop.setFrame(screenFrame, display: true)
+                        backdrop.orderFront(nil)
+                    }
                     self.showWindow(nil)
                     self.updateController(forItem: item)
+                    if let backdropNumber = self.backdropWindow?.windowNumber {
+                        self.window?.order(.above, relativeTo: backdropNumber)
+                    }
                     self.startMouseMonitors()
                 }
                 else {
                     self.stopMouseMonitors()
+                    self.backdropWindow?.orderOut(nil)
                     self.close()
                 }
             })

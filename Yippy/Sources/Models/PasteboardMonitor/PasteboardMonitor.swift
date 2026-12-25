@@ -35,6 +35,7 @@ class PasteboardMonitor {
         self.timer = Timer.scheduledTimer(withTimeInterval: intervalInSeconds, repeats: true) { (t) in
             self.checkIfPasteboardChanged()
         }
+        self.timer.tolerance = 0.3
     }
     
     // Called by NSWorkspace when any application becomes active or comes frontmost.

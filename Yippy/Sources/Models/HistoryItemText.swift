@@ -34,13 +34,19 @@ struct HistoryItemText {
         }
     }
     
-    static func getAttributedString(forItem item: HistoryItem, usingItemRtf: Bool = true) -> NSAttributedString {
-        if usingItemRtf {
-            if let attrStr = item.getRtfAttributedString() {
-                return attrStr
+    static func getAttributedString(forItem item: HistoryItem, usingItemRtf: Bool = true, maxLength: Int? = nil) -> NSAttributedString {
+        if usingItemRtf, let attrStr = item.getRtfAttributedString() {
+            if let maxLength = maxLength, attrStr.length > maxLength {
+                let safeRange = (attrStr.string as NSString).rangeOfComposedCharacterSequences(for: NSRange(location: 0, length: maxLength))
+                return attrStr.attributedSubstring(from: safeRange)
             }
+            return attrStr
         }
         
-        return NSAttributedString(string: getString(forItem: item), attributes: itemStringAttributes)
+        let text = getString(forItem: item)
+        if let maxLength = maxLength, text.count > maxLength {
+            return NSAttributedString(string: String(text.prefix(maxLength)), attributes: itemStringAttributes)
+        }
+        return NSAttributedString(string: text, attributes: itemStringAttributes)
     }
 }

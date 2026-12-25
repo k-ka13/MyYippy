@@ -1,0 +1,63 @@
+name: Build Yippy.app
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Intel App
+    runs-on: macos-15-intel
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: |
+          xcodebuild -version
+          xcodebuild -list -workspace Yippy.xcworkspace
+
+      - name: Install build dependencies
+        run: |
+          sudo gem install cocoapods -v 1.17.0 --no-document
+          pod _1.17.0_ install
+
+      - name: Build Yippy
+        run: |
+          xcodebuild \
+            -workspace Yippy.xcworkspace \
+            -scheme Yippy \
+            -configuration Release \
+            -destination 'platform=macOS' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            ARCHS=x86_64 \
+            ONLY_ACTIVE_ARCH=NO \
+            MACOSX_DEPLOYMENT_TARGET=13.0 \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Verify Ventura 13 and Intel compatibility
+        run: |
+          APP_PATH="$RUNNER_TEMP/DerivedData/Build/Products/Release/Yippy.app"
+          APP_BINARY="$APP_PATH/Contents/MacOS/Yippy"
+          test -f "$APP_BINARY"
+          lipo "$APP_BINARY" -verify_arch x86_64
+          xcrun vtool -show-build "$APP_BINARY" | tee "$RUNNER_TEMP/yippy-build-info.txt"
+          grep -q 'minos 13.0' "$RUNNER_TEMP/yippy-build-info.txt"
+
+      - name: Prepare App
+        run: |
+          APP_PATH="$RUNNER_TEMP/DerivedData/Build/Products/Release/Yippy.app"
+          test -d "$APP_PATH"
+          mkdir -p dist
+          cp -R "$APP_PATH" dist/Yippy.app
+
+      - name: Upload App
+        uses: actions/upload-artifact@v4
+        with:
+          name: Yippy-Intel-App
+          path: dist
+          if-no-files-found: error
+          retention-days: 14

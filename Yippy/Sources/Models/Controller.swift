@@ -1,0 +1,161 @@
+//
+//  Controller.swift
+//  Yippy
+//
+//  Created by Matthew Davidson on 26/10/19.
+//  Copyright © 2019 MatthewDavidson. All rights reserved.
+//
+
+import Foundation
+import Cocoa
+import RxSwift
+import RxRelay
+
+class Controller {
+    
+    // MARK: - Singleton
+    
+    static var main: Controller!
+    
+    
+    // MARK: - Attributes
+    
+    var state: State
+    
+    /// Must exist for the duration of the application so that the status bar does not disappear.
+    var statusItem: NSStatusItem!
+    
+    // Window Controllers
+    var yippyWindowController: YippyWindowController!
+    var previewWindowController: PreviewWindowController!
+    
+    lazy var settingsWindowController: SettingsWindowController = {
+        return SettingsWindowController.createSettingsWindowController()
+    }()
+    
+    
+    // MARK: - Constructor
+    
+    init(state: State, settings: Settings) {
+        self.state = state
+        // Setup status item
+        self.statusItem = YippyStatusItem.create()
+        self.statusItem.menu = Self.createMenu(settings: settings, state: state, target: self)
+        
+        // Create yippy window controller
+        self.yippyWindowController = Self.createYippyWindowController(state: state, disposeBag: state.disposeBag)
+       
+        // Create preview window controllers
+        self.previewWindowController = Self.createPreviewWindowController(previewItem: state.previewHistoryItem, disposeBag: state.disposeBag)
+    }
+    
+    
+    // MARK: - Constructor Helpers
+    
+    static func createMenu(settings: Settings, state: State, target: AnyObject?) -> NSMenu {
+        let menu = NSMenu()
+            .with(menuItem: NSMenuItem(title: "Open History", action: #selector(openHistoryClicked), keyEquivalent: ""))
+            .with(menuItem: NSMenuItem(title: "Preferences", action: #selector(showSettings), keyEquivalent: "")
+                .with(accessibilityIdentifier: "")
+            )
+            .with(menuItem: NSMenuItem(title: "Clear history", action: #selector(clearHistoryClicked), keyEquivalent: ""))
+            .with(menuItem: NSMenuItem(title: "Position", action: nil, keyEquivalent: "")
+                .with(accessibilityIdentifier: Accessibility.identifiers.positionButton)
+                .with(submenu: createWindowPositionSubmenu(settings: settings))
+            )
+            .with(menuItem: NSMenuItem.separator())
+            .with(menuItem: NSMenuItem(title: "Quit", action: #selector(quit), keyEquivalent: "")
+                .with(accessibilityIdentifier: Accessibility.identifiers.quitButton)
+        )
+        menu.autoenablesItems = false
+        
+        Self.setMenuItemsTarget(target: target, menu: menu)
+        
+        state.panelPosition
+            .subscribe(onNext: { next in
+                PanelPosition.allCases.forEach { pos in
+                    menu.item(withTitle: "Position")?.submenu?.item(withTag: pos.rawValue)?.state = next == pos ? .on : .off
+                }
+            })
+            .disposed(by: state.disposeBag)
+        
+        return menu
+    }
+    
+    static func createWindowPositionSubmenu(settings: Settings) -> NSMenu {
+        let menu = NSMenu(title: "")
+        menu.items = PanelPosition.allCases.map({pos in
+            return NSMenuItem(title: pos.title, action: #selector(panelPositionSelected(_:)), keyEquivalent: "")
+                .with(accessibilityIdentifier: pos.identifier)
+                .with(state: settings.panelPosition == pos ? .on : .off)
+                .with(tag: pos.rawValue)
+        })
+        return menu
+    }
+    
+    static func setMenuItemsTarget(target: AnyObject?, menu: NSMenu) {
+        for item in menu.items {
+            item.target = target
+            if let subMenu = item.submenu {
+                setMenuItemsTarget(target: target, menu: subMenu)
+            }
+        }
+    }
+    
+    static func createYippyWindowController(state: State, disposeBag: DisposeBag) -> YippyWindowController {
+        let controller = YippyWindowController.createYippyWindowController()
+        controller
+            .subscribeTo(toggle: state.isHistoryPanelShown)
+            .disposed(by: disposeBag)
+        controller
+            .subscribeFrameTo(position: state.panelPosition.asObservable(), screen: state.currentScreen.asObservable())
+            .disposed(by: disposeBag)
+        return controller
+    }
+    
+    static func createPreviewWindowController(previewItem: BehaviorRelay<HistoryItem?>, disposeBag: DisposeBag) -> PreviewWindowController {
+        let controller = PreviewWindowController.create()
+        controller
+            .subscribeTo(previewItem: previewItem)
+            .disposed(by: disposeBag)
+        return controller
+    }
+    
+    
+    // MARK: - Methods
+    @objc func panelPositionSelected(_ sender: NSMenuItem) {
+        if let position = PanelPosition(rawValue: sender.tag) {
+            state.panelPosition.accept(position)
+        }
+        else {
+            YippyError(localizedDescription: "Received invalid panel position from \(sender)").log(with: ErrorLogger.general)
+        }
+    }
+
+    @objc func togglePopover() {
+        state.isHistoryPanelShown.accept(!state.isHistoryPanelShown.value)
+    }
+    
+    @objc func openHistoryClicked() {
+        state.isHistoryPanelShown.accept(true)
+    }
+    
+    @objc func clearHistoryClicked() {
+        state.history.clear()
+    }
+    
+    @objc func showSettings() {
+        // If the window isn't visible, show it
+        if !self.settingsWindowController.window!.isVisible {
+            self.settingsWindowController.showWindow(nil)
+            self.settingsWindowController.window?.center()
+        }
+        
+        // Bring the window to front
+        NSApp.activate(ignoringOtherApps: true)
+    }
+    
+    @objc func quit() {
+        NSApplication.shared.terminate(self)
+    }
+}

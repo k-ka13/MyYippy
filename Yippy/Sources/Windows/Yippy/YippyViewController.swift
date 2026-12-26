@@ -410,7 +410,7 @@ extension YippyViewController: YippyTableViewDelegate {
             State.main.pinnedHistory.insertItem(pinnedItem, at: 0)
         }
         
-        yippyTableView(yippyHistoryView, deleteItemsAt: validIndexes)
+        self.yippyTableView(yippyHistoryView, deleteItemsAt: validIndexes)
     }
     
     func yippyTableView(_ yippyTableView: YippyTableView, unpinItemsAt indexes: IndexSet) {
@@ -425,7 +425,7 @@ extension YippyViewController: YippyTableViewDelegate {
             State.main.history.insertItem(generalItem, at: 0)
         }
         
-        yippyTableView(yippyHistoryView, deleteItemsAt: validIndexes)
+        self.yippyTableView(yippyHistoryView, deleteItemsAt: validIndexes)
     }
     
     func yippyTableViewCanPin(_ yippyTableView: YippyTableView) -> Bool {

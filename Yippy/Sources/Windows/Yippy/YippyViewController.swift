@@ -398,28 +398,34 @@ extension YippyViewController: YippyTableViewDelegate {
         pasteAsPlainText(selected: index)
     }
     
-    func yippyTableView(_ yippyTableView: YippyTableView, pinItemAt index: Int) {
+    func yippyTableView(_ yippyTableView: YippyTableView, pinItemsAt indexes: IndexSet) {
         guard currentTab.value == .general else { return }
-        guard index >= 0 && index < yippyHistory.items.count else { return }
+        let validIndexes = indexes.filteredIndexSet { $0 >= 0 && $0 < yippyHistory.items.count }
+        guard !validIndexes.isEmpty else { return }
         
-        let item = yippyHistory.items[index]
-        let unsavedData = item.allData().compactMapValues { $0 }
-        let pinnedItem = HistoryItem(unsavedData: unsavedData, cache: State.main.pinnedHistory.cache)
-        State.main.pinnedHistory.insertItem(pinnedItem, at: 0)
+        for index in validIndexes.reversed() {
+            let item = yippyHistory.items[index]
+            let unsavedData = item.allData().compactMapValues { $0 }
+            let pinnedItem = HistoryItem(unsavedData: unsavedData, cache: State.main.pinnedHistory.cache)
+            State.main.pinnedHistory.insertItem(pinnedItem, at: 0)
+        }
         
-        deleteAndAdjustSelection(at: index)
+        yippyTableView(yippyHistoryView, deleteItemsAt: validIndexes)
     }
     
-    func yippyTableView(_ yippyTableView: YippyTableView, unpinItemAt index: Int) {
+    func yippyTableView(_ yippyTableView: YippyTableView, unpinItemsAt indexes: IndexSet) {
         guard currentTab.value == .pinned else { return }
-        guard index >= 0 && index < yippyHistory.items.count else { return }
+        let validIndexes = indexes.filteredIndexSet { $0 >= 0 && $0 < yippyHistory.items.count }
+        guard !validIndexes.isEmpty else { return }
         
-        let item = yippyHistory.items[index]
-        let unsavedData = item.allData().compactMapValues { $0 }
-        let generalItem = HistoryItem(unsavedData: unsavedData, cache: State.main.history.cache)
-        State.main.history.insertItem(generalItem, at: 0)
+        for index in validIndexes.reversed() {
+            let item = yippyHistory.items[index]
+            let unsavedData = item.allData().compactMapValues { $0 }
+            let generalItem = HistoryItem(unsavedData: unsavedData, cache: State.main.history.cache)
+            State.main.history.insertItem(generalItem, at: 0)
+        }
         
-        deleteAndAdjustSelection(at: index)
+        yippyTableView(yippyHistoryView, deleteItemsAt: validIndexes)
     }
     
     func yippyTableViewCanPin(_ yippyTableView: YippyTableView) -> Bool {

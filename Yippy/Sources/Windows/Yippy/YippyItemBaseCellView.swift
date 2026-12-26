@@ -106,12 +106,25 @@ class YippyItemBaseCellView: NSTableCellView {
         let row = tableView.row(for: self)
         guard row >= 0 else { return }
         
-        let isBatchDelete = tableView.selectedRowIndexes.contains(row) && tableView.selectedRowIndexes.count > 1
-        if isBatchDelete {
-            let deleteItem = NSMenuItem(title: "Delete items (\(tableView.selectedRowIndexes.count))", action: #selector(deleteItemClicked(_:)), keyEquivalent: "")
-            deleteItem.target = self
+        let isBatch = tableView.selectedRowIndexes.contains(row) && tableView.selectedRowIndexes.count > 1
+        if isBatch {
+            let count = tableView.selectedRowIndexes.count
+            let menu = NSMenu(title: "")
             
-            let menu = NSMenu(title: "").with(menuItem: deleteItem)
+            if tableView.yippyDelegate?.yippyTableViewCanPin(tableView) == true {
+                let pinItem = NSMenuItem(title: "Pin items (\(count))", action: #selector(pinItemClicked(_:)), keyEquivalent: "")
+                pinItem.target = self
+                _ = menu.with(menuItem: pinItem)
+            } else if tableView.yippyDelegate?.yippyTableViewCanUnpin(tableView) == true {
+                let unpinItem = NSMenuItem(title: "Unpin items (\(count))", action: #selector(unpinItemClicked(_:)), keyEquivalent: "")
+                unpinItem.target = self
+                _ = menu.with(menuItem: unpinItem)
+            }
+            
+            let deleteItem = NSMenuItem(title: "Delete items (\(count))", action: #selector(deleteItemClicked(_:)), keyEquivalent: "")
+            deleteItem.target = self
+            _ = menu.with(menuItem: deleteItem)
+            
             NSMenu.popUpContextMenu(menu, with: event, for: self)
             return
         }
@@ -168,14 +181,22 @@ class YippyItemBaseCellView: NSTableCellView {
         guard let tableView = enclosingYippyTableView else { return }
         let row = tableView.row(for: self)
         guard row >= 0 else { return }
-        tableView.yippyDelegate?.yippyTableView(tableView, pinItemAt: row)
+        if tableView.selectedRowIndexes.contains(row) && tableView.selectedRowIndexes.count > 1 {
+            tableView.yippyDelegate?.yippyTableView(tableView, pinItemsAt: tableView.selectedRowIndexes)
+        } else {
+            tableView.yippyDelegate?.yippyTableView(tableView, pinItemsAt: IndexSet(integer: row))
+        }
     }
     
     @objc private func unpinItemClicked(_ sender: NSMenuItem) {
         guard let tableView = enclosingYippyTableView else { return }
         let row = tableView.row(for: self)
         guard row >= 0 else { return }
-        tableView.yippyDelegate?.yippyTableView(tableView, unpinItemAt: row)
+        if tableView.selectedRowIndexes.contains(row) && tableView.selectedRowIndexes.count > 1 {
+            tableView.yippyDelegate?.yippyTableView(tableView, unpinItemsAt: tableView.selectedRowIndexes)
+        } else {
+            tableView.yippyDelegate?.yippyTableView(tableView, unpinItemsAt: IndexSet(integer: row))
+        }
     }
     
     @objc private func fullViewItemClicked(_ sender: NSMenuItem) {

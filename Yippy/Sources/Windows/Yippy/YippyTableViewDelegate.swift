@@ -16,9 +16,9 @@ protocol YippyTableViewDelegate {
     
     func yippyTableView(_ yippyTableView: YippyTableView, pasteAsPlainTextAt index: Int)
     
-    func yippyTableView(_ yippyTableView: YippyTableView, pinItemAt index: Int)
+    func yippyTableView(_ yippyTableView: YippyTableView, pinItemsAt indexes: IndexSet)
     
-    func yippyTableView(_ yippyTableView: YippyTableView, unpinItemAt index: Int)
+    func yippyTableView(_ yippyTableView: YippyTableView, unpinItemsAt indexes: IndexSet)
     
     func yippyTableViewCanPin(_ yippyTableView: YippyTableView) -> Bool
     
